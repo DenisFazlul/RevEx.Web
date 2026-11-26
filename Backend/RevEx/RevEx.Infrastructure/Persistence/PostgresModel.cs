@@ -9,6 +9,17 @@ public static class PostgresModel
     {
         model.HasPostgresExtension("citext");
         ConfigureCatalog(model);
+        model.Entity<ContentSet>().ToTable("content_sets");
+        model.Entity<ContentSet>().Property(item => item.Id).UseIdentityAlwaysColumn();
+        model.Entity<ContentSet>().Property(item => item.Name).HasMaxLength(200);
+        model.Entity<ContentSet>().Property(item => item.Description).HasMaxLength(10000);
+        model.Entity<ContentSet>().Property(item => item.Author).IsRequired();
+        model.Entity<ContentSetItem>().ToTable("content_set_items");
+        model.Entity<ContentSetItem>().HasKey(item => new { item.ContentSetId, item.ContentId });
+        model.Entity<ContentSetItem>().HasOne(item => item.ContentSet).WithMany(item => item.Items)
+            .HasForeignKey(item => item.ContentSetId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ContentSetItem>().HasOne(item => item.Content).WithMany()
+            .HasForeignKey(item => item.ContentId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<ContentHistoryEvent>().ToTable("content_history_events");
         model.Entity<ContentHistoryEvent>().Property(x => x.Id).UseIdentityAlwaysColumn();
         model.Entity<ContentHistoryEvent>().Property(x => x.Author).HasMaxLength(300);

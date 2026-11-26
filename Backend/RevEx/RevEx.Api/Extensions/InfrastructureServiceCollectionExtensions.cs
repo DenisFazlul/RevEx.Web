@@ -16,6 +16,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton(configuration.GetSection("DesktopReleases").Get<DesktopReleaseOptions>() ?? new DesktopReleaseOptions());
         services.AddSingleton<IDesktopReleaseStore, FileDesktopReleaseStore>();
         services.AddSingleton<IRevitReleaseStore, FileRevitReleaseStore>();
+        services.AddScoped<IContentSetRepository, PostgresContentSetRepository>();
         services.AddScoped<IContentRepository, PostgresContentRepository>();
         services.AddScoped<IContentParameterRepository, PostgresContentParameterRepository>();
         services.AddScoped<IContentFileRepository, PostgresContentFileRepository>();

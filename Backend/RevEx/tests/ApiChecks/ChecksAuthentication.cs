@@ -20,11 +20,13 @@ sealed class ChecksAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> o
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var role = Request.Headers.ContainsKey("X-Check-Moderator")
+        var role = Request.Headers.ContainsKey("X-Check-User")
+            ? "user"
+            : Request.Headers.ContainsKey("X-Check-Moderator")
             ? RevEx.Domain.Security.RevExRoles.Moderator
             : RevEx.Domain.Security.RevExRoles.Administrator;
         var identity = new ClaimsIdentity(
-            [new Claim("preferred_username", "checks"), new Claim(ClaimTypes.Role, role)],
+            [new Claim("preferred_username", Request.Headers["X-Check-Author"].FirstOrDefault() ?? "checks"), new Claim(ClaimTypes.Role, role)],
             "Checks");
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), "Checks");
         return Task.FromResult(AuthenticateResult.Success(ticket));

@@ -47,6 +47,8 @@ public sealed class PostgresDbContext(DbContextOptions<PostgresDbContext> option
     /// <summary>Комментарии внутри наборов: текст, автор, дата создания и последнего изменения.</summary>
     public DbSet<RevEx.Domain.Entities.Comment> Comments => Set<RevEx.Domain.Entities.Comment>();
 
+    public DbSet<RevEx.Domain.Entities.ContentSet> ContentSets => Set<RevEx.Domain.Entities.ContentSet>();
+    public DbSet<RevEx.Domain.Entities.ContentSetItem> ContentSetItems => Set<RevEx.Domain.Entities.ContentSetItem>();
     protected override void OnModelCreating(ModelBuilder model) => PostgresModel.Configure(model);
 }
 

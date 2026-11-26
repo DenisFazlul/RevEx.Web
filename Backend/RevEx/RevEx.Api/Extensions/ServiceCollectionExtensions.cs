@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
                 };
             });
         services.AddHttpContextAccessor();
+        services.AddScoped<RevEx.Application.ContentSets.ContentSetsService>();
         services.AddScoped<RevEx.Application.Catalog.ContentFilesService>();
         services.AddScoped<RevEx.Application.Subscriptions.ContentSubscriptionService>();
         services.AddScoped<RevEx.Application.Abstractions.Identity.ICurrentUser, RevEx.Api.Authorization.HttpCurrentUser>();

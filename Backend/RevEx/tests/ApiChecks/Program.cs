@@ -38,6 +38,7 @@ builder.Services.AddScoped(_ => new PostgresDbContext(
             postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", schema))
         .AddInterceptors(commandCounter)
         .Options));
+builder.Services.AddScoped<IContentSetRepository, PostgresContentSetRepository>();
 builder.Services.AddScoped<IContentRepository, PostgresContentRepository>();
 builder.Services.AddScoped<IContentParameterRepository, PostgresContentParameterRepository>();
 builder.Services.AddScoped<IContentFileRepository, PostgresContentFileRepository>();
@@ -106,6 +107,7 @@ try
 
     await VerifyContentFreezeAsync(client, content);
     await VerifyContentParametersAsync(client, content.Id);
+    await ContentSetChecks.VerifyAsync(client, content.Id);
 
     foreach (var (platform, name) in new[] { (Platform.AutoCad, "drawing.dwg"), (Platform.Other, "notes.txt"), (Platform.Revit, "family.rfa") })
     {
