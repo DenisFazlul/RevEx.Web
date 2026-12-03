@@ -17,20 +17,18 @@ static async Task Failure(Func<Task> action, ContentFailure kind)
 }
 var contents = new ContentRepository();
 var categories = new CategoryRepository();
-var statuses = new ContentStatusRepository();
 var tags = new TagRepository();
 var files = new ContentFileRepository();
 var history = new History();
 var storage = new Storage();
 var queries = new Queries();
 var versions = new ContentVersionRepository();
-var service = new ContentService(contents, categories, statuses, tags, files,
+var service = new ContentService(contents, categories, tags, files,
     versions, history, storage, queries, new User());
 await Failure(() => service.Create(new(), default), ContentFailure.Validation);
 await Failure(() => service.Create(new() { Cid = Uuid7.Create(), Name = "Name", Description = "Description", CategoryId = 1 }, default), ContentFailure.NotFound);
 Check(contents.Items.Count == 0 && history.Items.Count == 0);
 categories.Items.Add(new Category { Id = 1, Name = "Category" });
-statuses.Items.Add(new ContentStatus { Id = 1, Name = "Draft" });
 tags.Items.Add(new Tag { Id = 1, Name = "Tag" });
 var created = await service.Create(new() { Name = " Name ", Description = " Description ", CategoryId = 1, TagIds = [1,1] }, default);
 Check(Uuid7.IsValid(created.Cid));
@@ -108,3 +106,7 @@ foreach (var (platform, fileName) in new[] { (Platform.AutoCad, "drawing.dwg"), 
 }
 
 Console.WriteLine("Application checks passed: validation, creation, CID/VID matching, idempotency, history author, query delegation, preview cleanup.");
+
+await RevitVersionChecks.RunAsync();
+
+await DefaultContentStatusChecks.RunAsync();

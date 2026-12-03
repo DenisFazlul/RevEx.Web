@@ -6,7 +6,7 @@
 
 ## Управление через админку
 
-Войдите во frontend с ролью `administrator` и откройте Admin → «Сборки десктопа».
+Войдите во frontend с ролью `revex-administrator` и откройте Admin → «Сборки десктопа».
 Для существующего Keycloak нужны audience `revex-api` и realm-роли в claim `roles`
 для клиента `revex-frontend` (см. [Keycloak](../Keycloak/README.md)).
 

@@ -15,27 +15,27 @@
   "roles": {
     "realm": [
       {
-        "name": "user",
-        "description": "Read-only access to the RevEx catalog",
+        "name": "revex-user",
+        "description": "RevEx: пользователь — просмотр каталога и контента без редактирования.",
         "composite": false
       },
       {
-        "name": "moderator",
-        "description": "Can create and edit content, versions and files",
+        "name": "revex-moderator",
+        "description": "RevEx: модератор — создание и редактирование контента, версий и файлов; включает права пользователя.",
         "composite": true,
         "composites": {
           "realm": [
-            "user"
+            "revex-user"
           ]
         }
       },
       {
-        "name": "administrator",
-        "description": "Full RevEx access, including catalog dictionaries",
+        "name": "revex-administrator",
+        "description": "RevEx: администратор — полный доступ, включая справочники каталога, управление релизами и историю обновлений; включает права модератора.",
         "composite": true,
         "composites": {
           "realm": [
-            "moderator"
+            "revex-moderator"
           ]
         }
       }
@@ -101,15 +101,21 @@
       "protocol": "openid-connect",
       "redirectUris": [
         "http://localhost:3000/*",
-        "http://localhost:5173/*"
+        "http://localhost:5173/*",
+        "http://127.0.0.1:3000/admin",
+        "http://127.0.0.1:3000/",
+        "http://127.0.0.1:5173/admin",
+        "http://127.0.0.1:5173/"
       ],
       "webOrigins": [
         "http://localhost:3000",
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:5173/*"
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:5173/*##http://127.0.0.1:3000/##http://127.0.0.1:5173/"
       },
       "defaultClientScopes": [
         "web-origins",
@@ -162,7 +168,7 @@
         }
       ],
       "realmRoles": [
-        "administrator"
+        "revex-administrator"
       ]
     },
     {
@@ -180,7 +186,7 @@
         }
       ],
       "realmRoles": [
-        "user"
+        "revex-user"
       ]
     },
     {
@@ -198,7 +204,7 @@
         }
       ],
       "realmRoles": [
-        "moderator"
+        "revex-moderator"
       ]
     }
   ]

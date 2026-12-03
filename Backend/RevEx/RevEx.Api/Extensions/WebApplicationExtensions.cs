@@ -13,7 +13,6 @@ public static class WebApplicationExtensions
         await using var scope = app.Services.CreateAsyncScope();
         await InitialDataSeeder.SeedAsync(
             scope.ServiceProvider.GetRequiredService<ICategoryRepository>(),
-            scope.ServiceProvider.GetRequiredService<IContentStatusRepository>(),
             scope.ServiceProvider.GetRequiredService<ITagGroupRepository>(),
             scope.ServiceProvider.GetRequiredService<IContentRepository>(),
             scope.ServiceProvider.GetRequiredService<IContentVersionRepository>(),

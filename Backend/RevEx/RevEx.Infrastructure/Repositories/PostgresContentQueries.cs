@@ -51,7 +51,7 @@ public sealed class PostgresContentQueries(PostgresDbContext context) : IContent
                 entity.Name,
                 entity.Description,
                 entity.CategoryId,
-                entity.ContentStatusId,
+                entity.ContentStatus,
                 entity.PreviewFileId,
                 entity.Tags.Select(tag => tag.Id).ToArray(),
                 entity.CreatedAt,

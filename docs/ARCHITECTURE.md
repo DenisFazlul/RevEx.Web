@@ -62,7 +62,7 @@ React + TypeScript + Vite; UI использует UIkit и lucide-react.
 Отдельной библиотеки маршрутизации нет.
 
 Home публична и показывает загрузки desktop при опубликованном релизе.
-Admin требует `administrator` и управляет релизами/аудитом; сервер проверяет права независимо от UI.
+Admin требует `revex-administrator` и управляет релизами/аудитом; сервер проверяет права независимо от UI.
 Отсутствие установщика до публикации релиза — ожидаемое состояние.
 
 ## Авторизация
@@ -72,11 +72,11 @@ Authorization Code + PKCE S256. Audience API — `revex-api`, роли в claim 
 
 | Роль | Доступ |
 | --- | --- |
-| `user` | Чтение каталога. |
-| `moderator` | Чтение и изменение контента. |
-| `administrator` | Контент, справочники, релизы и аудит. |
+| `revex-user` | Чтение каталога. |
+| `revex-moderator` | Чтение и изменение контента. |
+| `revex-administrator` | Контент, справочники, релизы и аудит. |
 
-Иерархия realm: administrator → moderator → user.
+Иерархия realm: revex-administrator → revex-moderator → revex-user.
 Fallback policy требует вход и роль; отдельные методы релизов/обновлений публичны,
 но могут дополнительно требовать ключ установки. См. [API.md](API.md).
 ActiveDirectory/IIS предусмотрен кодом как отдельный режим; локальный Compose использует Keycloak.

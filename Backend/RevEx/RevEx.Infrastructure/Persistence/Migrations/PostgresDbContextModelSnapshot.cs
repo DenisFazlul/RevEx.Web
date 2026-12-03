@@ -178,9 +178,9 @@ namespace RevEx.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cid");
 
-                    b.Property<int>("ContentStatusId")
+                    b.Property<int>("ContentStatus")
                         .HasColumnType("integer")
-                        .HasColumnName("content_status_id");
+                        .HasColumnName("content_status");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -218,11 +218,12 @@ namespace RevEx.Infrastructure.Persistence.Migrations
                     b.HasIndex("Cid")
                         .IsUnique();
 
-                    b.HasIndex("ContentStatusId");
-
                     b.HasIndex("PreviewFileId");
 
-                    b.ToTable("contents", (string)null);
+                    b.ToTable("contents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contents_content_status", "content_status BETWEEN 0 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("RevEx.Domain.Entities.ContentFile", b =>
@@ -433,38 +434,6 @@ namespace RevEx.Infrastructure.Persistence.Migrations
                     b.ToTable("content_set_items", (string)null);
                 });
 
-            modelBuilder.Entity("RevEx.Domain.Entities.ContentStatus", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("citext")
-                        .HasColumnName("name");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .IsConcurrencyToken()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("content_statuses", (string)null);
-                });
-
             modelBuilder.Entity("RevEx.Domain.Entities.ContentVersion", b =>
                 {
                     b.Property<int>("Id")
@@ -511,6 +480,10 @@ namespace RevEx.Infrastructure.Persistence.Migrations
                     b.Property<int>("PublishStatus")
                         .HasColumnType("integer")
                         .HasColumnName("publish_status");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -975,20 +948,12 @@ namespace RevEx.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("RevEx.Domain.Entities.ContentStatus", "ContentStatus")
-                        .WithMany("Contents")
-                        .HasForeignKey("ContentStatusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("RevEx.Domain.Entities.ContentFile", "PreviewFile")
                         .WithMany()
                         .HasForeignKey("PreviewFileId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Category");
-
-                    b.Navigation("ContentStatus");
 
                     b.Navigation("PreviewFile");
                 });
@@ -1102,11 +1067,6 @@ namespace RevEx.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("RevEx.Domain.Entities.ContentSet", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("RevEx.Domain.Entities.ContentStatus", b =>
-                {
-                    b.Navigation("Contents");
                 });
 
             modelBuilder.Entity("RevEx.Domain.Entities.ContentVersion", b =>

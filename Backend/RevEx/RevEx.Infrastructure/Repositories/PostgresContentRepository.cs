@@ -8,6 +8,14 @@ namespace RevEx.Infrastructure.Repositories;
 public sealed class PostgresContentRepository(PostgresDbContext context)
     : PostgresRepository<Content>(context), IContentRepository
 {
+    public async Task<IReadOnlyCollection<Content>> GetByCidsAsync(Guid[] cids, CancellationToken token)
+    {
+        var contents = await Context.Contents.AsNoTracking()
+            .Where(content => cids.Contains(content.Cid))
+            .ToListAsync(token);
+        return contents;
+    }
+
     public async Task<bool> SetFrozenAsync(int id, bool isFrozen, CancellationToken token)
     {
         var affected = await Context.Contents
@@ -28,13 +36,6 @@ public sealed class PostgresContentRepository(PostgresDbContext context)
         return Context.Contents
             .AsNoTracking()
             .AnyAsync(entity => entity.CategoryId == categoryId, token);
-    }
-
-    public Task<bool> AnyWithStatusIdAsync(int statusId, CancellationToken token)
-    {
-        return Context.Contents
-            .AsNoTracking()
-            .AnyAsync(entity => entity.ContentStatusId == statusId, token);
     }
 
     public async Task RemoveTagFromAllAsync(int tagId, CancellationToken token)
@@ -68,7 +69,6 @@ public sealed class PostgresContentRepository(PostgresDbContext context)
         var entity = await Context.Contents
             .AsNoTracking()
             .Include(item => item.Category)
-            .Include(item => item.ContentStatus)
             .Include(item => item.Tags)
             .FirstOrDefaultAsync(item => item.Id == id, token);
         if (entity is not null)

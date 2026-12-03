@@ -102,10 +102,6 @@ public static class PostgresModel
         model.Entity<Category>().Property(entity => entity.Name).HasColumnType("citext").HasMaxLength(200);
         model.Entity<Category>().HasIndex(entity => entity.Name).IsUnique();
 
-        model.Entity<ContentStatus>().ToTable("content_statuses");
-        model.Entity<ContentStatus>().Property(entity => entity.Id).UseIdentityByDefaultColumn();
-        model.Entity<ContentStatus>().Property(entity => entity.Name).HasColumnType("citext").HasMaxLength(100);
-        model.Entity<ContentStatus>().HasIndex(entity => entity.Name).IsUnique();
 
         model.Entity<TagGroup>().ToTable("tag_groups");
         model.Entity<TagGroup>().Property(entity => entity.Id).UseIdentityByDefaultColumn();
@@ -147,11 +143,9 @@ public static class PostgresModel
             .WithMany(entity => entity.Contents)
             .HasForeignKey(entity => entity.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
-        model.Entity<Content>()
-            .HasOne(entity => entity.ContentStatus)
-            .WithMany(entity => entity.Contents)
-            .HasForeignKey(entity => entity.ContentStatusId)
-            .OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Content>().Property(entity => entity.ContentStatus).HasConversion<int>();
+        model.Entity<Content>().ToTable("contents", table =>
+            table.HasCheckConstraint("ck_contents_content_status", "content_status BETWEEN 0 AND 3"));
         model.Entity<Content>()
             .HasOne(entity => entity.PreviewFile)
             .WithMany()

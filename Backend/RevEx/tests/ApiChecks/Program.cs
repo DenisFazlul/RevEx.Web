@@ -44,7 +44,6 @@ builder.Services.AddScoped<IContentParameterRepository, PostgresContentParameter
 builder.Services.AddScoped<IContentFileRepository, PostgresContentFileRepository>();
 builder.Services.AddScoped<IContentFileMetadataRepository, PostgresContentFileMetadataRepository>();
 builder.Services.AddScoped<ITagGroupRepository, PostgresTagGroupRepository>();
-builder.Services.AddScoped<IContentStatusRepository, PostgresContentStatusRepository>();
 builder.Services.AddScoped<ICategoryRepository, PostgresCategoryRepository>();
 builder.Services.AddScoped<ITagRepository, PostgresTagRepository>();
 builder.Services.AddScoped<IContentVersionRepository, PostgresContentVersionRepository>();
@@ -74,7 +73,7 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var database = scope.ServiceProvider.GetRequiredService<PostgresDbContext>();
-        await database.Database.MigrateAsync();
+        await ContentStatusMigrationChecks.VerifyAsync(database);
     }
 
     await app.StartAsync();
@@ -88,23 +87,19 @@ try
     var category = await categoryResponse.Content.ReadFromJsonAsync<RevEx.Domain.Contracts.Category.CategoryDto>()
         ?? throw new InvalidOperationException("Category response is empty.");
 
-    var statusResponse = await client.PostAsJsonAsync("/api/content-statuses", new { name = "Draft" });
-    await ExpectAsync(statusResponse, HttpStatusCode.Created);
-    var status = await statusResponse.Content.ReadFromJsonAsync<RevEx.Domain.Contracts.ContentStatus.ContentStatusDto>()
-        ?? throw new InvalidOperationException("Content status response is empty.");
-
     var contentResponse = await client.PostAsJsonAsync("/api/content", new CreateContentDto
     {
         Cid = Uuid7.Create(),
         Name = "PostgreSQL check",
         Description = "EF Core API smoke test",
         CategoryId = category.Id,
-        ContentStatusId = status.Id
+        ContentStatus = ContentStatus.Draft
     });
     await ExpectAsync(contentResponse, HttpStatusCode.Created);
     var content = await contentResponse.Content.ReadFromJsonAsync<ContentDto>()
         ?? throw new InvalidOperationException("Content response is empty.");
 
+    await DefaultContentStatusApiChecks.VerifyAsync(client, category.Id);
     await VerifyContentFreezeAsync(client, content);
     await VerifyContentParametersAsync(client, content.Id);
     await ContentSetChecks.VerifyAsync(client, content.Id);
@@ -139,6 +134,7 @@ try
         }
     }
 
+    await RevitVersionApiChecks.VerifyAsync(client, content, commandCounter);
     await VerifyOptimisticConcurrencyAsync(app.Services, content.Id);
     await VerifyFileMetadataTransactionAsync(app.Services);
 
@@ -149,7 +145,7 @@ try
         throw new InvalidOperationException("PostgreSQL content query failed.");
     }
 
-    await VerifyBoundedQueryCountAsync(app.Services, client, category.Id, status.Id, commandCounter);
+    await VerifyBoundedQueryCountAsync(app.Services, client, category.Id, ContentStatus.Draft, commandCounter);
 
     Console.WriteLine("PASS: authenticated PostgreSQL HTTP CRUD, query, constraints and bounded query counts.");
 }
@@ -226,7 +222,7 @@ static async Task VerifyContentFreezeAsync(HttpClient client, ContentDto content
         Name = content.Name,
         Description = content.Description,
         CategoryId = content.CategoryId,
-        ContentStatusId = content.ContentStatusId,
+        ContentStatus = content.ContentStatus,
         TagIds = content.TagIds
     });
     await ExpectAsync(edit, HttpStatusCode.NoContent);
@@ -258,7 +254,7 @@ static async Task VerifyBoundedQueryCountAsync(
     IServiceProvider services,
     HttpClient client,
     int categoryId,
-    int statusId,
+    ContentStatus status,
     CommandCounterInterceptor counter)
 {
     int[] tagIds;
@@ -291,7 +287,7 @@ static async Task VerifyBoundedQueryCountAsync(
         Name = "N+1 bounded content",
         Description = "Twenty tags must be resolved in one query.",
         CategoryId = categoryId,
-        ContentStatusId = statusId,
+        ContentStatus = status,
         TagIds = tagIds
     });
     await ExpectAsync(createResponse, HttpStatusCode.Created);

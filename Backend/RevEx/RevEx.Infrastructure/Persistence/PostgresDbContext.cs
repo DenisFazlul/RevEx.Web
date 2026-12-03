@@ -14,7 +14,6 @@ public sealed class PostgresDbContext(DbContextOptions<PostgresDbContext> option
 
     public DbSet<RevEx.Domain.Entities.ContentFileMetadata> ContentFileMetadata => Set<RevEx.Domain.Entities.ContentFileMetadata>();
 
-    public DbSet<RevEx.Domain.Entities.ContentStatus> ContentStatuses => Set<RevEx.Domain.Entities.ContentStatus>();
 
     public DbSet<RevEx.Domain.Entities.Tag> Tags => Set<RevEx.Domain.Entities.Tag>();
 

@@ -13,5 +13,5 @@ export function initializeAuth() {
 }
 
 export function isAdministrator() {
-  return Boolean(keycloak.authenticated && !keycloak.isTokenExpired() && keycloak.hasRealmRole('administrator'))
+  return Boolean(keycloak.authenticated && !keycloak.isTokenExpired() && keycloak.hasRealmRole('revex-administrator'))
 }

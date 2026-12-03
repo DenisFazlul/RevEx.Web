@@ -20,9 +20,9 @@ realm `revex`, audience `revex-api`, роли берутся из claim `roles`.
 
 | Действия | Требования |
 | --- | --- |
-| Чтение каталога, версий, файлов и истории | По умолчанию аутентификация и одна из ролей `user`, `moderator`, `administrator`. |
-| Изменение контента, версий, файлов и истории | Политика `EditContent`: `moderator` или `administrator`. |
-| Изменение категорий, состояний, тегов и групп; управление релизами и чтение аудита | Политика `AdministerCatalog`: `administrator`. |
+| Чтение каталога, версий, файлов и истории | По умолчанию аутентификация и одна из ролей `revex-user`, `revex-moderator`, `revex-administrator`. |
+| Изменение контента, версий, файлов и истории | Политика `EditContent`: `revex-moderator` или `revex-administrator`. |
+| Изменение категорий, состояний, тегов и групп; управление релизами и чтение аудита | Политика `AdministerCatalog`: `revex-administrator`. |
 | `POST /api/desktop-updates/report` | Явная `[Authorize]`, аутентификация и идентификатор пользователя в claims. |
 | Публичные Desktop/Revit установщики, legacy release, проверка обновления, пакет и сообщение об ошибке предложения | `[AllowAnonymous]`; для пакета и сообщения об ошибке требуется ключ установки. |
 

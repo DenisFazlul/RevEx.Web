@@ -10,7 +10,6 @@ namespace RevEx.Application.Content;
 public sealed class ContentService(
     IContentRepository repository,
     ICategoryRepository categoryRepository,
-    IContentStatusRepository statusRepository,
     ITagRepository tagRepository,
     IContentFileRepository fileRepository,
     IContentVersionRepository versionRepository,
@@ -77,11 +76,7 @@ public sealed class ContentService(
             throw new ContentOperationException(ContentFailure.NotFound, $"Category with id {request.CategoryId} was not found.");
         }
 
-        var status = await statusRepository.GetByIdAsync(request.ContentStatusId ?? 1, cancellationToken);
-        if (status is null)
-        {
-            throw new ContentOperationException(ContentFailure.NotFound, $"Content status with id {request.ContentStatusId} was not found.");
-        }
+        var status = ValidateStatus(request.ContentStatus ?? ContentStatus.Draft);
 
         var tags = await ResolveTags(request.TagIds ?? [], cancellationToken);
         if (tags is null)
@@ -96,7 +91,6 @@ public sealed class ContentService(
             Description = request.Description.Trim(),
             CategoryId = category.Id,
             Category = category,
-            ContentStatusId = status.Id,
             ContentStatus = status,
             TagIds = tags.Select(tag => tag.Id).ToArray(),
             Tags = tags
@@ -107,13 +101,35 @@ public sealed class ContentService(
         await historyStore.AddAsync(
             entity.Id,
             $"Контент создан. Название: {Quote(entity.Name)}; описание: {Quote(entity.Description)}; " +
-            $"категория: {Quote(category.Name)}; статус: {Quote(status.Name)}; " +
+            $"категория: {Quote(category.Name)}; статус: {Quote(FormatStatus(status))}; " +
             $"теги: {FormatTags(tags)}.",
             currentUser.Author,
             cancellationToken);
 
         var result = Map(entity);
         return result;
+    }
+
+    private static ContentStatus ValidateStatus(ContentStatus status)
+    {
+        if (!Enum.IsDefined(typeof(ContentStatus), status))
+        {
+            throw new ContentOperationException(ContentFailure.Validation, "Укажите допустимый статус контента.");
+        }
+
+        return status;
+    }
+
+    private static string FormatStatus(ContentStatus status)
+    {
+        return status switch
+        {
+            ContentStatus.Draft => "Черновик",
+            ContentStatus.InReview => "На проверке",
+            ContentStatus.Active => "Действующий",
+            ContentStatus.Archived => "Архивный",
+            _ => status.ToString()
+        };
     }
 
     public async Task Update(
@@ -139,11 +155,7 @@ public sealed class ContentService(
         }
 
 
-        var status = await statusRepository.GetByIdAsync(request.ContentStatusId ?? entity.ContentStatusId, cancellationToken);
-        if (status is null)
-        {
-            throw new ContentOperationException(ContentFailure.NotFound, $"Content status with id {request.ContentStatusId} was not found.");
-        }
+        var status = ValidateStatus(request.ContentStatus ?? entity.ContentStatus);
 
         ICollection<Tag>? tags = null;
         if (request.TagIds is not null)
@@ -169,7 +181,6 @@ public sealed class ContentService(
         entity.Description = description;
         entity.CategoryId = category.Id;
         entity.Category = category;
-        entity.ContentStatusId = status.Id;
         entity.ContentStatus = status;
         if (tags is not null)
         {
@@ -236,7 +247,7 @@ public sealed class ContentService(
             id,
             $"Контент удалён. Название: {Quote(entity.Name)}; описание: {Quote(entity.Description)}; " +
             $"категория: {Quote(entity.Category?.Name ?? entity.CategoryId.ToString())}; " +
-            $"статус: {Quote(entity.ContentStatus?.Name ?? entity.ContentStatusId.ToString())}; " +
+            $"статус: {Quote(FormatStatus(entity.ContentStatus))}; " +
             $"теги: {FormatTags(entity.Tags)}.",
             currentUser.Author,
             cancellationToken);
@@ -393,9 +404,9 @@ public sealed class ContentService(
             changes.Add($"категория изменена: {Quote(entity.Category?.Name ?? entity.CategoryId.ToString())} → {Quote(category.Name)}");
         }
 
-        if (entity.ContentStatusId != status.Id)
+        if (entity.ContentStatus != status)
         {
-            changes.Add($"статус: {Quote(entity.ContentStatus?.Name ?? entity.ContentStatusId.ToString())} → {Quote(status.Name)}");
+            changes.Add($"статус: {Quote(FormatStatus(entity.ContentStatus))} → {Quote(FormatStatus(status))}");
         }
 
         if (tags is not null)
@@ -434,7 +445,7 @@ public sealed class ContentService(
             entity.Name,
             entity.Description,
             entity.CategoryId,
-            entity.ContentStatusId,
+            entity.ContentStatus,
             entity.PreviewFileId,
             entity.Tags.Select(tag => tag.Id).ToArray(),
             entity.CreatedAt,

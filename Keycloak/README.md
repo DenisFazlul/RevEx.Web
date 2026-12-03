@@ -30,16 +30,53 @@ To replace the icon, update `revex-mark.svg` while keeping its path and square
 - Allowed desktop redirect: `http://127.0.0.1:7890/`.
 - API bearer audience: `revex-api`, added by desktop and frontend client audience mappers.
 - Local users and effective realm roles:
-  - `user` — `user` (read-only catalog access); password from `REVEX_USER_PASSWORD`.
-  - `moder` — `moderator`, inherited `user` (content editing); password from
+  - `user` — `revex-user` (read-only catalog access); password from `REVEX_USER_PASSWORD`.
+  - `moder` — `revex-moderator`, inherited `revex-user` (content editing); password from
     `REVEX_MODERATOR_PASSWORD`.
-  - `admin` — `administrator`, inherited `moderator` and `user` (full access);
+  - `admin` — `revex-administrator`, inherited `revex-moderator` and `revex-user` (full access);
     password from `REVEX_ADMIN_PASSWORD`.
-- Realm roles are hierarchical: `administrator -> moderator -> user`.
+- Realm roles are hierarchical: `revex-administrator -> revex-moderator -> revex-user`.
+- Role descriptions are Russian and start with `RevEx:`. They are stored in
+  `revex-realm.json` and applied on fresh realm import. Existing realm descriptions
+  can be synchronized without restarting Keycloak using
+  `node Keycloak/configure-role-descriptions.mjs` from the repository root.
+  The script updates descriptions only and verifies role IDs and composite membership.
 - Desktop and frontend clients emit effective realm roles as the multivalued `roles`
   claim in access and ID tokens. The API uses that claim for authorization policies.
 
 ## Apply and verify
+
+Role names use the `revex-` prefix. Updated deployments require a fresh sign-in
+so access tokens contain the current role names. Login usernames are unchanged.
+
+Read-only checks against the local running stack (including frontend and Desktop
+Authorization Code + PKCE sign-in for the three development accounts):
+
+```bash
+node Keycloak/check-role-access.mjs
+```
+
+The checks verify role claims, inheritance, catalog access and administrator-only
+access. Tokens and passwords are not printed. API policy checks, including rejection
+of the old unprefixed roles, can be run without Keycloak:
+
+```bash
+dotnet run --project Backend/RevEx/tests/AuthorizationChecks/AuthorizationChecks.csproj
+```
+
+Frontend supports `localhost` and `127.0.0.1` on ports 3000 (Compose) and 5173
+(Vite). IP-loopback callbacks are restricted to `/admin` and `/`; logout returns
+to `/`. To apply these redirects to an existing local realm without recreating
+Keycloak or losing runtime users and roles, run from the repository root:
+
+```bash
+node Keycloak/configure-frontend-redirects.mjs
+```
+
+The script reads local revex-administrator credentials from `.env` without printing them,
+merges configured redirect URIs, logout URIs and web origins, and verifies the saved
+values. Existing client settings are preserved. Realm import alone does not update
+an already-created client.
 
 Run from `WEB/`:
 
@@ -78,3 +115,7 @@ and starts Keycloak in development mode. Use unique values and do not reuse them
 production.
 
 Общая документация стенда, фактические порты и жизненный цикл паролей: [docs/OPERATIONS.md](../docs/OPERATIONS.md).
+
+## Корпоративный Keycloak
+
+Подключение внешнего сервера, роли, клиенты, мапперы токенов и настройки API/Web/Desktop описаны в [CORPORATE-KEYCLOAK.md](../docs/CORPORATE-KEYCLOAK.md).

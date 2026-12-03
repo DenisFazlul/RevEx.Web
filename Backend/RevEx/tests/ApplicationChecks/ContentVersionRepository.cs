@@ -8,6 +8,12 @@ using RevEx.Domain.Entities;
 
 sealed class ContentVersionRepository : IContentVersionRepository
 {
+    public Task<IReadOnlyCollection<ContentVersion>> GetForVersionCheckAsync(int[] contentIds, Guid[] vids, CancellationToken token)
+    {
+        return Task.FromResult<IReadOnlyCollection<ContentVersion>>(Items.Where(item => contentIds.Contains(item.ContentId)
+            || (item.Vid.HasValue && vids.Contains(item.Vid.Value))).ToArray());
+    }
+
     public List<ContentVersion> Items { get; } = [];
     public Task<IReadOnlyCollection<ContentVersion>> GetAllAsync(CancellationToken token) => Task.FromResult<IReadOnlyCollection<ContentVersion>>(Items);
     public Task<ContentVersion?> GetByIdAsync(int id, CancellationToken token) => Task.FromResult(Items.FirstOrDefault(x => x.Id == id));

@@ -18,6 +18,86 @@ public sealed class ContentVersionsService(RevEx.Application.Abstractions.Identi
     IContentHistoryStore historyStore,
     IFileStorage fileStorage)
 {
+    public async Task<IReadOnlyCollection<VersionCheckResult>> CheckVersions(
+        IReadOnlyCollection<VersionCheckRequest> requests,
+        CancellationToken cancellationToken)
+    {
+        if (requests.Count > 10000)
+        {
+            throw new ContentOperationException(ContentFailure.Validation, "За один запрос можно проверить до 10000 семейств.");
+        }
+
+        var cids = requests.Select(item => Guid.TryParse(item.Cid, out var cid) ? cid : Guid.Empty)
+            .Where(cid => cid != Guid.Empty).Distinct().ToArray();
+        var vids = requests.Select(item => Guid.TryParse(item.Vid, out var vid) ? vid : Guid.Empty)
+            .Where(vid => vid != Guid.Empty).Distinct().ToArray();
+        var contents = await contentRepository.GetByCidsAsync(cids, cancellationToken);
+        var versions = await versionRepository.GetForVersionCheckAsync(
+            contents.Select(content => content.Id).ToArray(), vids, cancellationToken);
+        var contentByCid = contents.ToDictionary(content => content.Cid);
+        var versionByVid = versions.Where(version => version.Vid.HasValue)
+            .ToDictionary(version => version.Vid!.Value);
+        var latestReady = versions.Where(version => version.PublishStatus == PublishStatus.Ready
+                && version.PublishedAt.HasValue && version.Vid.HasValue)
+            .GroupBy(version => version.ContentId)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(version => version.PublishedAt)
+                .ThenByDescending(version => version.Id).First());
+        var results = new List<VersionCheckResult>(requests.Count);
+        foreach (var request in requests)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(request.Cid) || string.IsNullOrWhiteSpace(request.Vid))
+            {
+                results.Add(new VersionCheckResult(request.FamilyId, "Нет идентификаторов"));
+                continue;
+            }
+
+            if (!Guid.TryParse(request.Cid, out var cid) || cid == Guid.Empty
+                || !Guid.TryParse(request.Vid, out var vid) || vid == Guid.Empty)
+            {
+                results.Add(new VersionCheckResult(request.FamilyId, "Некорректные идентификаторы"));
+                continue;
+            }
+
+            if (!versionByVid.TryGetValue(vid, out var version))
+            {
+                results.Add(new VersionCheckResult(request.FamilyId, "VID не известен"));
+                continue;
+            }
+
+            if (!contentByCid.TryGetValue(cid, out var content))
+            {
+                results.Add(new VersionCheckResult(request.FamilyId, "CID не известен"));
+                continue;
+            }
+
+            if (version.ContentId != content.Id)
+            {
+                results.Add(new VersionCheckResult(request.FamilyId, "Несоответствие CID и VID"));
+                continue;
+            }
+
+            latestReady.TryGetValue(content.Id, out var candidate);
+            var available = candidate != null && candidate.Id != version.Id
+                && (version.PublishStatus == PublishStatus.Withdrawn
+                    || (candidate.PublishedAt > version.PublishedAt));
+            var status = version.PublishStatus switch
+            {
+                PublishStatus.Ready => available ? "Возможно обновление" : "Актуальная версия",
+                PublishStatus.Withdrawn => "Неактуальная версия",
+                PublishStatus.Draft => "Черновик",
+                _ => version.PublishStatus.ToString()
+            };
+            results.Add(new VersionCheckResult(request.FamilyId, status,
+                version.PublishStatus, version.PublishedAt,
+                available ? candidate!.Vid : null,
+                available ? candidate!.Name : null,
+                available ? candidate!.PublishedAt : null));
+        }
+
+        return results;
+    }
+
     private const long MaximumFileSizeBytes = 100 * 1024 * 1024;
     private static readonly IReadOnlyDictionary<string, string[]> AllowedExtensionsByRole =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -99,6 +179,7 @@ public sealed class ContentVersionsService(RevEx.Application.Abstractions.Identi
             Name = string.IsNullOrWhiteSpace(request.Name) ? "Новая версия" : request.Name.Trim(),
             Date = request.Date ?? DateTimeOffset.UtcNow,
             PublishStatus = publishStatus,
+            PublishedAt = publishStatus == PublishStatus.Ready ? DateTimeOffset.UtcNow : null,
             Status = GetLegacyStatus(publishStatus),
             Platform = platform,
             Application = GetApplication(platform, request.Application),
@@ -395,6 +476,11 @@ public sealed class ContentVersionsService(RevEx.Application.Abstractions.Identi
 
         version.Name = name;
         version.Date = request.Date;
+        if (version.PublishStatus != publishStatus && publishStatus == PublishStatus.Ready)
+        {
+            version.PublishedAt = DateTimeOffset.UtcNow;
+        }
+
         version.PublishStatus = publishStatus;
         version.Status = GetLegacyStatus(publishStatus);
         version.Platform = platform;
@@ -504,6 +590,11 @@ public sealed class ContentVersionsService(RevEx.Application.Abstractions.Identi
         }
 
         var previousStatus = version.PublishStatus;
+        if (status == PublishStatus.Ready)
+        {
+            version.PublishedAt = DateTimeOffset.UtcNow;
+        }
+
         version.PublishStatus = status;
         version.Status = GetLegacyStatus(status);
         await versionRepository.UpdateAsync(version, cancellationToken);
@@ -558,5 +649,6 @@ public sealed class ContentVersionsService(RevEx.Application.Abstractions.Identi
             entity.Application,
             entity.ApplicationVersion,
             entity.CreatedAt,
-            entity.UpdatedAt);
+            entity.UpdatedAt,
+            entity.PublishedAt);
 }

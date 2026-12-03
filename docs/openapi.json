@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "RevEx Web API",
-    "description": "API каталога RevEx, файлов, истории и управления релизами desktop. По умолчанию требуется авторизация. Политика EditContent: moderator/administrator; AdministerCatalog: administrator.",
+    "description": "API каталога RevEx, файлов, истории и управления релизами desktop. По умолчанию требуется авторизация. Политика EditContent: revex-moderator/revex-administrator; AdministerCatalog: revex-administrator.",
     "version": "v1"
   },
   "paths": {

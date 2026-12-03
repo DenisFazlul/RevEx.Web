@@ -37,11 +37,6 @@
 | GET | `/api/content-files/{id}/content` | Authenticated |
 | GET | `/api/content/{contentId}/history` | Authenticated |
 | POST | `/api/content/{contentId}/history` | EditContent |
-| GET | `/api/content-statuses` | Authenticated |
-| POST | `/api/content-statuses` | AdministerCatalog |
-| GET | `/api/content-statuses/{id}` | Authenticated |
-| PUT | `/api/content-statuses/{id}` | AdministerCatalog |
-| DELETE | `/api/content-statuses/{id}` | AdministerCatalog |
 | GET | `/api/content/{contentId}/subscription` | Authenticated |
 | PUT | `/api/content/{contentId}/subscription` | Authenticated |
 | DELETE | `/api/content/{contentId}/subscription` | Authenticated |
@@ -86,3 +81,5 @@
 | DELETE | `/api/tags/{id}` | AdministerCatalog |
 
 Для параметров контента POST и PUT принимают `name`, `kind`, `value` и необязательный `help` (текст подсказки). `kind` принимает `string`, `number` или `link`. Значение передаётся строкой: число с десятичной точкой, ссылка — абсолютный адрес HTTP или HTTPS. Идентификатор параметра возвращается сервером и используется вместе с идентификатором карточки.
+
+Статус карточки передаётся полем `contentStatus`: `0` — Черновик, `1` — На проверке, `2` — Действующий, `3` — Архивный. Это фиксированный enum; CRUD справочника статусов удалён. При создании без значения используется Черновик, при обновлении без значения сохраняется текущий статус.

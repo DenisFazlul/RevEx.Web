@@ -41,6 +41,7 @@ dotnet run --project RevEx.Api/RevEx.Api.csproj
 ## Frontend
 
 Use the shared RevEx design code in `../AGENTS.md` for Frontend and the Keycloak theme.
+Before adding or changing frontend screens, read `Frontend/STYLEGUIDE.md` and reuse its Desktop-derived tokens, layout and shared control classes.
 
 - Entry: `Frontend/src/main.tsx`.
 - State and pathname-based navigation: `Frontend/src/App.tsx`.

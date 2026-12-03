@@ -32,7 +32,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RevEx.Application.Content.ContentService>();
         services.AddScoped<RevEx.Application.Content.ContentParameterService>();
         services.AddScoped<RevEx.Application.Catalog.CategoriesService>();
-        services.AddScoped<RevEx.Application.Catalog.ContentStatusesService>();
         services.AddScoped<RevEx.Application.Catalog.TagsService>();
         services.AddScoped<RevEx.Application.Catalog.TagGroupsService>();
         services.AddScoped<RevEx.Application.Catalog.ContentVersionsService>();
@@ -53,8 +52,8 @@ public static class ServiceCollectionExtensions
                 Title = "RevEx Web API",
                 Version = "v1",
                 Description = "API каталога RevEx, файлов, истории и управления релизами desktop. " +
-                    "По умолчанию требуется авторизация. Политика EditContent: moderator/administrator; " +
-                    "AdministerCatalog: administrator."
+                    "По умолчанию требуется авторизация. Политика EditContent: revex-moderator/revex-administrator; " +
+                    "AdministerCatalog: revex-administrator."
             });
             options.OperationFilter<RevEx.Api.OpenApi.AuthorizationOperationFilter>();
             if (!IsKeycloakConfigured(configuration))

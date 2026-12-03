@@ -36,11 +36,11 @@ export function AdminAccess() {
   if (!ready) return <p role="status">Проверяем доступ…</p>
   if (error) return <p role="alert">{error}</p>
   if (!keycloak.authenticated) return <section className="connection-card">
-    <h1>Admin</h1><p>Для доступа войдите под учётной записью администратора RevEx.</p>
+    <h1>Администрирование</h1><p>Для доступа войдите под учётной записью администратора RevEx.</p>
     <button className="nav-button active" onClick={login}>Войти через Keycloak</button>
   </section>
   if (!isAdministrator()) return <section className="connection-card">
-    <h1>Доступ запрещён</h1><p>У пользователя {keycloak.tokenParsed?.preferred_username} нет роли administrator в RevEx.</p>
+    <h1>Доступ запрещён</h1><p>У пользователя {keycloak.tokenParsed?.preferred_username} нет роли revex-administrator в RevEx.</p>
     <button className="nav-button active" onClick={logout}>Выйти и сменить пользователя</button>
   </section>
   return <><div className="account-bar"><span>{keycloak.tokenParsed?.preferred_username}</span><button className="nav-button" onClick={logout}>Выйти</button></div><AdminPage/></>

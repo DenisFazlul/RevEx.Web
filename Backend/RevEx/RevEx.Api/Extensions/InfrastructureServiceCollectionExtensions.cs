@@ -22,7 +22,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IContentFileRepository, PostgresContentFileRepository>();
         services.AddScoped<IContentFileMetadataRepository, PostgresContentFileMetadataRepository>();
         services.AddScoped<ITagGroupRepository, PostgresTagGroupRepository>();
-        services.AddScoped<IContentStatusRepository, PostgresContentStatusRepository>();
         services.AddScoped<ICategoryRepository, PostgresCategoryRepository>();
         services.AddScoped<ITagRepository, PostgresTagRepository>();
         services.AddScoped<IContentVersionRepository, PostgresContentVersionRepository>();

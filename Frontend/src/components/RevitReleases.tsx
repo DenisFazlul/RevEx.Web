@@ -7,8 +7,18 @@ export function RevitReleases({ admin = false }: { admin?: boolean }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   const load = async () => setRecords(await (admin ? revitReleases.list() : revitReleases.installers()))
-  useEffect(() => { void load().catch(e => setError(String(e.message))).finally(() => setLoading(false)) }, [admin])
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    void (admin ? revitReleases.list() : revitReleases.installers())
+      .then(records => { if (active) setRecords(records) })
+      .catch(error => { if (active) setError(error instanceof Error ? error.message : 'Не удалось загрузить сборки.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [admin, attempt])
   const perform = async (action: () => Promise<void>) => {
     setBusy(true); setError(''); setMessage('')
     try { await action(); await load() } catch (e) { setError(e instanceof Error ? e.message : 'Операция не выполнена.') }
@@ -31,7 +41,7 @@ export function RevitReleases({ admin = false }: { admin?: boolean }) {
     </fieldset></form>}
     {loading && <p role="status">Загружаем сборки…</p>}
     {busy && <p role="status">Выполняем операцию…</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <><p role="alert" className="release-error">{error}</p><button className="release-button secondary" disabled={busy || loading} onClick={() => setAttempt(value => value + 1)}>Повторить загрузку</button></>}
     {message && <p role="status">{message}</p>}
     {!loading && !error && !records.length && <p>{admin ? 'Сборки ещё не добавлены.' : 'Администратор ещё не опубликовал сборки для Revit.'}</p>}
     <ul className="release-files">{records.map(record => <li key={record.id}>

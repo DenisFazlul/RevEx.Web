@@ -20,10 +20,9 @@
 | Сущность / таблица PostgreSQL | Поля, кроме Id и общих дат | Назначение и связи |
 | --- | --- | --- |
 | `Category` / `categories` | `Name: string` | Категория каталога; одна категория содержит много карточек. |
-| `ContentStatus` / `content_statuses` | `Name: string` | Справочник состояний карточки. Не совпадает со строковым статусом версии. |
 | `TagGroup` / `tag_groups` | `Name: string` | Группа тегов; содержит много `Tag`. |
 | `Tag` / `tags` | `Name: string`, `TagGroupId: int` | Тег принадлежит группе; карточка может иметь несколько тегов. DTO дополнительно возвращает `TagGroupName`. |
-| `Content` / `contents` | `Name: string`, `Description: string`, `CategoryId: int`, `ContentStatusId: int`, `PreviewFileId: int?`, `TagIds: int[]` | Карточка контента: категория, состояние, необязательное превью, теги и версии. |
+| `Content` / `contents` | `Name: string`, `Description: string`, `CategoryId: int`, `ContentStatus: enum`, `PreviewFileId: int?`, `TagIds: int[]` | Карточка контента: категория, состояние, необязательное превью, теги и версии. |
 | `ContentVersion` / `content_versions` | `ContentId: int`, `Name: string`, `Date: DateTimeOffset`, `Platform: enum`, `PublishStatus: enum`, `Status: string`, `Application: string`, `ApplicationVersion: string` | Версия одной карточки. DTO дополнительно возвращает `FileIds`. |
 | `ContentFile` / `content_files` | `Url: string`, `OriginalFileName: string`, `Extension: string`, `SizeBytes: long`, `Role: string`, `ContentVersionId: int?` | Метаданные файла. Файл версии связан с `ContentVersion`; превью карточки не имеет `ContentVersionId`. `Url` ведёт к API скачивания. |
 | `ContentFileMetadata` / `content_file_metadata` | `FileId: int`, `MetadataJson: JSONB` | Произвольные метаданные файла. Собственный `Id` выделяется независимо от `ContentFile.Id`; уникальный индекс `FileId` допускает не более одной записи метаданных для файла. |
@@ -31,7 +30,6 @@
 ```mermaid
 erDiagram
     Category ||--o{ Content : CategoryId
-    ContentStatus ||--o{ Content : ContentStatusId
     TagGroup ||--o{ Tag : TagGroupId
     Content }o--o{ Tag : TagIds
     Content ||--o{ ContentVersion : ContentId
@@ -137,3 +135,5 @@ erDiagram
 символов, версию, платформу и необязательный `CompletedOfferId`.
 Ключ установки передаётся также в `X-RevEx-Installation-Key` при скачивании
 предложенного пакета и регистрации ошибки; это отдельный механизм от bearer-токена.
+
+`ContentStatus` — фиксированный enum карточки: Draft (0, Черновик), InReview (1, На проверке), Active (2, Действующий), Archived (3, Архивный). Хранится в `contents.content_status` с CHECK 0..3. Таблицы `content_statuses` нет; стартовая загрузка статусов не требуется. `PublishStatus` версии остаётся отдельным enum и используется проверкой Revit.

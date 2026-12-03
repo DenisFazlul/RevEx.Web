@@ -8,6 +8,16 @@ namespace RevEx.Infrastructure.Repositories;
 public sealed class PostgresContentVersionRepository(PostgresDbContext context)
     : PostgresRepository<ContentVersion>(context), IContentVersionRepository
 {
+    public async Task<IReadOnlyCollection<ContentVersion>> GetForVersionCheckAsync(
+        int[] contentIds, Guid[] vids, CancellationToken token)
+    {
+        var versions = await Context.ContentVersions.AsNoTracking()
+            .Where(version => contentIds.Contains(version.ContentId)
+                || (version.Vid.HasValue && vids.Contains(version.Vid.Value)))
+            .ToListAsync(token);
+        return versions;
+    }
+
     public Task<ContentVersion?> GetByVidAsync(Guid vid, CancellationToken token)
     {
         return Query().FirstOrDefaultAsync(entity => entity.Vid == vid, token);

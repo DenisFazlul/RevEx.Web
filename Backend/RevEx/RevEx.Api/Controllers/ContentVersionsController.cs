@@ -14,6 +14,15 @@ namespace RevEx.Api.Controllers;
 public sealed class ContentVersionsController(RevEx.Application.Catalog.ContentVersionsService service) : ControllerBase
 {
 
+    [HttpPost("check")]
+    [ProducesResponseType<IReadOnlyCollection<VersionCheckResult>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<VersionCheckResult>>> Check(
+        VersionCheckRequest[] requests, CancellationToken cancellationToken)
+    {
+        var result = await service.CheckVersions(requests, cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet]
     [ProducesResponseType<IReadOnlyCollection<ContentVersionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<ContentVersionDto>>> GetAll(

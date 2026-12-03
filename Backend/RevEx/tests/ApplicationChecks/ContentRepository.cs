@@ -24,11 +24,14 @@ sealed class ContentRepository : IContentRepository
         return Task.FromResult(true);
     }
 
+    public Task<IReadOnlyCollection<Content>> GetByCidsAsync(Guid[] cids, CancellationToken token)
+    {
+        return Task.FromResult<IReadOnlyCollection<Content>>(Items.Where(item => cids.Contains(item.Cid)).ToArray());
+    }
+
     public Task<Content?> GetByCidAsync(Guid cid, CancellationToken token) => Task.FromResult(Items.FirstOrDefault(x => x.Cid == cid));
     public Task<bool> AnyWithCategoryIdAsync(int categoryId, CancellationToken token) =>
         Task.FromResult(Items.Any(item => item.CategoryId == categoryId));
-    public Task<bool> AnyWithStatusIdAsync(int statusId, CancellationToken token) =>
-        Task.FromResult(Items.Any(item => item.ContentStatusId == statusId));
     public Task RemoveTagFromAllAsync(int tagId, CancellationToken token)
     {
         foreach (var item in Items)

@@ -152,7 +152,8 @@ public sealed class VersionImportsService(
             entity.Application,
             entity.ApplicationVersion,
             entity.CreatedAt,
-            entity.UpdatedAt);
+            entity.UpdatedAt,
+            entity.PublishedAt);
     }
 }
 

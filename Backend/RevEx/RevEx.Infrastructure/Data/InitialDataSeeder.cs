@@ -12,7 +12,6 @@ public static class InitialDataSeeder
 
     public static async Task SeedAsync(
         ICategoryRepository categories,
-        IContentStatusRepository statuses,
         ITagGroupRepository tagGroups,
         IContentRepository contents,
         IContentVersionRepository versions,
@@ -24,12 +23,6 @@ public static class InitialDataSeeder
         if (category is null)
         {
             category = await categories.AddAsync(new Category { Name = "Общие" }, cancellationToken);
-        }
-
-        var status = await statuses.GetByNameAsync("draft", cancellationToken);
-        if (status is null)
-        {
-            status = await statuses.AddAsync(new ContentStatus { Name = "draft" }, cancellationToken);
         }
 
         if (await tagGroups.GetByNameAsync("Общие", cancellationToken) is null)
@@ -46,8 +39,7 @@ public static class InitialDataSeeder
                 Description = "Стартовый контент, созданный автоматически при запуске приложения.",
                 CategoryId = category.Id,
                 Category = category,
-                ContentStatusId = status.Id,
-                ContentStatus = status
+                ContentStatus = ContentStatus.Draft
             }, cancellationToken);
         }
 
@@ -62,8 +54,7 @@ public static class InitialDataSeeder
                 Description = "Демонстрационное семейство одностворчатой двери с большим остеклением и вертикальной нажимной пластиной.",
                 CategoryId = category.Id,
                 Category = category,
-                ContentStatusId = status.Id,
-                ContentStatus = status
+                ContentStatus = ContentStatus.Draft
             }, cancellationToken);
         }
 
@@ -98,6 +89,7 @@ public static class InitialDataSeeder
                 Date = date,
                 Status = "published",
                 PublishStatus = PublishStatus.Ready,
+                PublishedAt = DateTimeOffset.UtcNow,
                 Application = "revit",
                 Platform = Platform.Revit,
                 ApplicationVersion = "2011"

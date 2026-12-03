@@ -26,6 +26,6 @@ export default function App() {
       <button className="brand-button" onClick={() => navigate('home')} aria-label="На главную"><Brand/></button>
       <AppNavigation active={tab} onChange={navigate}/>
     </header>
-    <main>{tab === 'admin' ? <AdminAccess/> : <HomePage/>}</main>
+    <main id="main-content" key={tab}>{tab === 'admin' ? <AdminAccess/> : <HomePage/>}</main>
   </div>
 }

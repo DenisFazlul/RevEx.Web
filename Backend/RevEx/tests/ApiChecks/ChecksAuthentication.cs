@@ -21,7 +21,7 @@ sealed class ChecksAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> o
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var role = Request.Headers.ContainsKey("X-Check-User")
-            ? "user"
+            ? RevEx.Domain.Security.RevExRoles.User
             : Request.Headers.ContainsKey("X-Check-Moderator")
             ? RevEx.Domain.Security.RevExRoles.Moderator
             : RevEx.Domain.Security.RevExRoles.Administrator;
